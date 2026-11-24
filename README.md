@@ -2,6 +2,18 @@
 
 本仓库以 NVIDIA Isaac-GR00T 提交 `708617f5716c63fc0a327391492ea2b91977ae90` 为基线。RBench 的训练入口、Franka 配置、数据准备和历史运行记录集中在 [rbench_training](rbench_training/)。
 
+### RBench 适配配置与代码位置
+
+| 文件 | 职责 |
+|---|---|
+| [Franka 适配配置](rbench_training/franka_relative.py) | 注册 `NEW_EMBODIMENT`，定义双相机、语言、7 维机械臂和 1 维夹爪，以及 16 步动作窗口。机械臂使用相对动作，夹爪保留绝对开度。 |
+| [LeRobot 字段映射](rbench_training/data/meta-template/modality.json) | 定义相机字段、语言索引以及机械臂与夹爪在状态和动作数组里的切片。 |
+| [低维数据准备](rbench_training/data/lowdim.py) · [双路视频转换](rbench_training/data/video.py) | 汇总 33 个任务，重建回合和语言索引，按帧生成并校验两路训练视频。 |
+| [归一化复算](rbench_training/data/audit.py) · [训练输入校验](rbench_training/data/check_training_mask.py) | 复算混合数据统计，并检查实际组批的动作掩码及动作反归一化。 |
+| [16 卡训练启动脚本](rbench_training/train-50k.sh) · [实际生效配置](rbench_training/source/config.yaml) | 设置双机训练参数，并将 Franka 配置传给 [NVIDIA 训练入口](gr00t/experiment/launch_finetune.py)。 |
+
+要查看 RBench 如何接入模型，先读 `franka_relative.py` 和 `modality.json`。前者定义训练时如何解释字段，后者定义这些字段如何对应到落盘数据。要复现本次实验，从 `train-50k.sh` 和下方运行步骤开始。
+
 ### 复现 16 卡、50,000 步训练
 
 按下文的上游安装说明准备 GR00T 环境，两台节点各使用 8 张卡。原实验使用 A100 80GB，节点之间须能访问 rank 0 的训练端口。激活环境后，在两台节点分别运行以下命令，把变量换成各自的实际路径和 rank。共享输出目录应为新目录。

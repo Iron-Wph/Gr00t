@@ -1,39 +1,24 @@
-## RBench Franka · GR00T N1.7
+## RBench · GR00T N1.7（单臂 Franka Panda & 双臂 ARX5）
 
-本仓库以 NVIDIA Isaac-GR00T 提交 `708617f5716c63fc0a327391492ea2b91977ae90` 为基线。RBench 的训练入口、Franka 配置、数据准备和历史运行记录集中在 [rbench_training](rbench_training/)。
+本仓库以 NVIDIA Isaac-GR00T 提交 `708617f5716c63fc0a327391492ea2b91977ae90` 为基线，保留上游 `gr00t/` 核心代码未作改动。RBench 的单臂 Franka Panda（8-DoF，50k / 100k）和双臂 ARX5（14-DoF，B640 40k / 100k 及 32 卡配置）适配、数据转换、训练脚本、checkpoint 契约校验和参考配置集中在 [rbench_training](rbench_training/)。
 
 ### RBench 适配配置与代码位置
 
-| 文件 | 职责 |
-|---|---|
-| [Franka 适配配置](rbench_training/franka_relative.py) | 注册 `NEW_EMBODIMENT`，定义双相机、语言、7 维机械臂和 1 维夹爪，以及 16 步动作窗口。机械臂使用相对动作，夹爪保留绝对开度。 |
-| [LeRobot 字段映射](rbench_training/data/meta-template/modality.json) | 定义相机字段、语言索引以及机械臂与夹爪在状态和动作数组里的切片。 |
-| [低维数据准备](rbench_training/data/lowdim.py) · [双路视频转换](rbench_training/data/video.py) | 汇总 33 个任务，重建回合和语言索引，按帧生成并校验两路训练视频。 |
-| [归一化复算](rbench_training/data/audit.py) · [训练输入校验](rbench_training/data/check_training_mask.py) | 复算混合数据统计，并检查实际组批的动作掩码及动作反归一化。 |
-| [16 卡训练启动脚本](rbench_training/train-50k.sh) · [实际生效配置](rbench_training/source/config.yaml) | 设置双机训练参数，并将 Franka 配置传给 [NVIDIA 训练入口](gr00t/experiment/launch_finetune.py)。 |
+| 构型 | 文件 | 职责 |
+|---|---|---|
+| 单臂 Panda (8-DoF) | [franka_relative.py](rbench_training/franka_relative.py) · [meta-template](rbench_training/data/meta-template/) | 注册 `NEW_EMBODIMENT`，定义 `front`/`wrist` 双相机、语言、`arm(7, rel)` + `gripper(1, abs)` 与 16 步动作窗口。 |
+| 单臂 Panda 数据 | [lowdim.py](rbench_training/data/lowdim.py) · [video.py](rbench_training/data/video.py) · [audit.py](rbench_training/data/audit.py) · [check_training_mask.py](rbench_training/data/check_training_mask.py) | 汇总任务导出、生成并逐帧校验双路视频、复算统计与检查训练掩码/反归一化。 |
+| 单臂 Panda 训练 | [train-50k.sh](rbench_training/train-50k.sh) · [train-100k.sh](rbench_training/train-100k.sh) · [config.yaml](rbench_training/source/config.yaml) · [config-100k.yaml](rbench_training/source/config-100k.yaml) | 16 卡 50k（B512）与 32 卡 100k（32-task refresh，B640）训练启动脚本及生效配置。 |
+| 双臂 ARX5 (14-DoF) | [dual_config.py](rbench_training/arx5_dual/dual_config.py) · [meta-template](rbench_training/arx5_dual/meta-template/) | 注册 `NEW_EMBODIMENT`，定义 `front`/`left_wrist`/`right_wrist` 三相机、语言、`left_arm(6, rel)`/`left_gripper(1, abs)`/`right_arm(6, rel)`/`right_gripper(1, abs)` 与 16 步动作窗口。 |
+| 双臂 ARX5 数据 | [convert.py](rbench_training/arx5_dual/convert.py) · [convert_task.sh](rbench_training/arx5_dual/convert_task.sh) · [run_conversion_node.sh](rbench_training/arx5_dual/run_conversion_node.sh) · [finalize_conversion.sh](rbench_training/arx5_dual/finalize_conversion.sh) | 冻结多任务清单、按任务并发编码并逐帧校验三路 BT.709 H.264 视频、计算统计并以官方 loader 做往返精度校验。 |
+| 双臂 ARX5 训练 | [arx5_dual/train.sh](rbench_training/arx5_dual/train.sh) · [config-b640.yaml](rbench_training/arx5_dual/source/config-b640.yaml) | 环境变量参数化训练脚本（默认对齐 16 卡 B640 100k 正式配置，支持 `--print-command` 与 32 卡覆盖）及脱敏参考配置。 |
+| 通用契约校验 | [verify_checkpoint.py](rbench_training/verify_checkpoint.py) | 独立 CPU 校验脚本，无需 GPU 或 RBench 仓库即可验证 `panda` / `arx5_dual` checkpoint 是否严格满足 RBench 推理契约。 |
 
-要查看 RBench 如何接入模型，先读 `franka_relative.py` 和 `modality.json`。前者定义训练时如何解释字段，后者定义这些字段如何对应到落盘数据。要复现本次实验，从 `train-50k.sh` 和下方运行步骤开始。
+### 单臂 Franka Panda（8-DoF：50k 与 100k）
 
-### 复现 16 卡、50,000 步训练
+#### 1. 从 LeRobot 数据准备训练集
 
-按下文的上游安装说明准备 GR00T 环境，两台节点各使用 8 张卡。原实验使用 A100 80GB，节点之间须能访问 rank 0 的训练端口。激活环境后，在两台节点分别运行以下命令，把变量换成各自的实际路径和 rank。共享输出目录应为新目录。
-
-```bash
-export GR00T_MODEL=/path/to/GR00T-N1.7-3B
-export RBENCH_DATASET=/path/to/rbench-gr00t-n17-v21-mixed
-export GR00T_OUTPUT=/shared/path/to/train
-export MASTER_ADDR=rank0-node-address
-export NODE_RANK=0  # 第二台设为 1
-bash rbench_training/train-50k.sh
-```
-
-基础模型使用 NVIDIA GR00T-N1.7-3B，运行前在项目模型目录确认处理器的 `use_percentiles=false`。历史 Zenith 启动脚本和兼容库设置见 [source](rbench_training/source/)。直接启动脚本使用现有 Python、CUDA 和 FFmpeg 环境。
-
-全局 batch 512，每卡 32，梯度累积 1。峰值学习率 1e-4，预热比例 0.05，每 5,000 步保存一次。训练使用两路 RGB、语言和 8 维状态。源数据存绝对关节目标，训练时 7 维臂关节以 16 步动作块起点状态为参考在线相对化，夹爪保留绝对开度。归一化使用混合数据集的 min/max。
-
-### 从 LeRobot 数据准备训练集
-
-输入为原实验的 33 个任务 LeRobot v2.1 导出，每个任务 120 回合，带 `episode_sources.jsonl` 和嵌入 Parquet 的双路图像。需要 NumPy、PyArrow、PyAV、Pillow、Ray，以及支持 libx264 的 FFmpeg。使用一个新准备目录和一个新输出目录。已有正式混合数据集可直接用于上节。
+输入为各任务 LeRobot v2.1 导出（带 `episode_sources.jsonl` 与嵌入 Parquet 的双路图像，如 33 任务初版或 32 任务 refresh 版，每任务 120 回合）。需要 NumPy、PyArrow、PyAV、Pillow、Ray，以及支持 `libx264` 的 FFmpeg。已有正式混合数据集可直接跳至训练步骤。
 
 ```bash
 export RBENCH_SOURCE=/path/to/rbench-pi05-v21
@@ -46,9 +31,164 @@ python -m gr00t.data.stats --dataset-path "$RBENCH_DATASET" \
 python rbench_training/data/audit.py
 ```
 
-生成清单后，可以并行编码视频和计算统计。在各视频节点启动本地 Ray，给每个节点分配一个任务，用 `python rbench_training/data/video.py TASK_ID RAY_ADDRESS` 生成并逐帧校验两路视频。任务 ID 取自准备目录下的 `manifest.jsonl`。视频和统计就绪后，设置 `GR00T_PROCESSOR` 为可独立加载的已训练 Franka 处理器目录，再运行 `python rbench_training/data/testloader.py` 和 `python rbench_training/data/check_training_mask.py` 核对训练输入。原始运行配置、数据报告及浮点精度修正见 [历史数据报告](rbench_training/source/data-report.md)。
+生成清单后，在各视频节点启动本地 Ray 并运行 `python rbench_training/data/video.py TASK_ID RAY_ADDRESS` 生成并逐帧校验两路视频（任务 ID 取自准备目录下的 `manifest.jsonl`）。视频和统计就绪后，设置 `GR00T_PROCESSOR` 再运行 `python rbench_training/data/testloader.py` 和 `python rbench_training/data/check_training_mask.py` 核对训练输入。
 
-[50,000 步私有推理 checkpoint](https://huggingface.co/EDuoLong/single_arm_ckpt_vla_sft/tree/6668da2e8844da7db2906243dc579d5435300337/gr00t-n1.7/50000) 带有模型权重、`processor_config.json`、`embodiment_id.json` 和处理器使用的 `statistics.json`。重新训练的数据目录另需 `meta/stats.json` 和 `meta/relative_stats.json`，由上述准备流程生成。
+#### 2. 16 卡 50,000 步训练（B512）
+
+两台 8 卡 A100 80GB 节点，全局 batch 512（每卡 32，梯度累积 1），峰值学习率 `1e-4`，预热比例 `0.05`，min/max 归一化（`--no-use-percentiles`），每 5,000 步保存 checkpoint：
+
+```bash
+export GR00T_MODEL=/path/to/GR00T-N1.7-3B
+export RBENCH_DATASET=/path/to/rbench-gr00t-n17-v21-mixed
+export GR00T_OUTPUT=/shared/path/to/output-50k
+export MASTER_ADDR=rank0-node-address
+export NODE_RANK=0  # 第二台设为 1
+bash rbench_training/train-50k.sh
+```
+
+#### 3. 32 卡 100,000 步训练（32-Task Refresh，B640）
+
+对齐 32 任务 refresh 100k 正式配置（见 [config-100k.yaml](rbench_training/source/config-100k.yaml)）：默认 4 节点 × 8 卡（32 GPU），全局 batch 640（每卡 20，梯度累积 1），100,000 步，峰值学习率 `1e-4`，预热比例 `0.05`，`--no-use-percentiles`，每 5,000 步保存一次：
+
+```bash
+export GR00T_MODEL=/path/to/GR00T-N1.7-3B
+export RBENCH_DATASET=/path/to/rbench-gr00t-n17-franka-refresh-32tasks-mixed
+export GR00T_OUTPUT=/shared/path/to/output-100k
+export MASTER_ADDR=rank0-node-address
+export NODE_RANK=0  # 其余节点依次设为 1、2、3
+bash rbench_training/train-100k.sh --print-command  # 先检查启动命令
+bash rbench_training/train-100k.sh
+```
+
+如需在单机或不同 GPU 规模下复用，可覆盖 `NNODES`、`GPUS_PER_NODE`、`GLOBAL_BATCH_SIZE`、`GRADIENT_ACCUMULATION_STEPS`、`MAX_STEPS`，并在断点续训时设置 `RESUME_FROM_CHECKPOINT=1`。
+
+[50,000 步私有推理 checkpoint](https://huggingface.co/EDuoLong/single_arm_ckpt_vla_sft/tree/6668da2e8844da7db2906243dc579d5435300337/gr00t-n1.7/50000) 及 100,000 步刷新版 checkpoint 均包含模型权重、`processor_config.json`、`embodiment_id.json` 与 `statistics.json`；重新训练的数据目录另需 `meta/stats.json` 和 `meta/relative_stats.json`。
+
+---
+
+### 双臂 ARX5（14-DoF：B640 40k / 100k 与 32 卡配置）
+
+双臂 ARX5 使用三路 RGB 相机（`front`、`left_wrist`、`right_wrist`，640×480 @ 20 Hz）、语言指令与 14 维状态/动作：`left_arm(6, relative)`、`left_gripper(1, absolute)`、`right_arm(6, relative)`、`right_gripper(1, absolute)`，动作窗口 `HORIZON=16`，开启 `use_relative_action=true` 与 min/max 归一化（`use_percentiles=false`）。
+
+#### 1. 从 LeRobot v2.1 导出转换为 GR00T 混合数据集
+
+输入为双臂 ARX5 各任务 LeRobot v2.1 导出（标准 13 任务混合集共 1,560 回合、1,660,858 帧，Parquet 含 `state`、`actions` 及 `cam_high`/`cam_left_wrist`/`cam_right_wrist`）。所有脚本均由环境变量控制，无硬编码路径：
+
+```bash
+export RBENCH_DUAL_SOURCE=/path/to/rbench-dual-pi05-v21
+export RBENCH_DUAL_DATASET=/shared/path/to/rbench-dual-gr00t-n17-mixed
+export FFMPEG_BIN=ffmpeg  # 须支持 libx264
+
+# 1) 冻结清单并生成 meta/info.json、meta/modality.json、episodes/tasks.jsonl
+bash rbench_training/arx5_dual/convert_task.sh --freeze
+
+# 2) 单机全量转换，或按任务分布到多台节点并发转换（内置 flock 锁与断点续传）
+bash rbench_training/arx5_dual/convert_task.sh --all
+# 多节点按任务分发示例：
+# bash rbench_training/arx5_dual/run_conversion_node.sh TASK_ID
+
+# 3) 校验三路视频与回执、生成 stats.json / relative_stats.json 并运行官方 loader 往返校验
+bash rbench_training/arx5_dual/finalize_conversion.sh "$RBENCH_DUAL_DATASET"
+```
+
+#### 2. 训练（16 卡 B640 正式配置与 32 卡配置）
+
+[rbench_training/arx5_dual/train.sh](rbench_training/arx5_dual/train.sh) 默认参数完全对齐正式 16 卡 B640 运行（见 [config-b640.yaml](rbench_training/arx5_dual/source/config-b640.yaml)）：2 节点 × 8 卡（16 GPU）、全局 batch 640（每卡 40，梯度累积 1）、`max_steps=100000`、学习率 `1e-4`、预热 `0.05`、`--no-use-percentiles`、每 5,000 步保存一次（因此 40k 与 100k checkpoint 均在同一训练调度中产出）：
+
+```bash
+export BASE_MODEL_PATH=/path/to/GR00T-N1.7-3B
+export DATASET_PATH=/shared/path/to/rbench-dual-gr00t-n17-mixed
+export OUTPUT_DIR=/shared/path/to/output-arx5-dual-b640
+export MASTER_ADDR=rank0-node-address
+export NODE_RANK=0  # 第二台设为 1
+
+# 干跑打印完整分布式训练命令（不依赖实际数据集目录）
+bash rbench_training/arx5_dual/train.sh --print-command
+
+# 启动 16 卡 B640 正式训练（产出 5k..40k..100k checkpoints）
+bash rbench_training/arx5_dual/train.sh
+```
+
+切换为 **32 卡 B640**（4 节点 × 8 卡，每卡 microbatch 20，或配合梯度累积维持全局 batch 640）只需覆盖环境变量：
+
+```bash
+export NNODES=4 GPUS_PER_NODE=8 GLOBAL_BATCH_SIZE=640 GRADIENT_ACCUMULATION_STEPS=1
+export NODE_RANK=0  # 各节点设为 0..3
+bash rbench_training/arx5_dual/train.sh
+```
+
+---
+
+### Checkpoint 契约校验
+
+部署或上传 checkpoint 前，在任意 CPU 节点运行独立校验脚本，检查 `processor_config.json`、`statistics.json`、`embodiment_id.json` 和权重分片是否严格符合 RBench `policy/vla/gr00t/contract.py`（`embodiment_tag=new_embodiment`、`HORIZON=16`、`use_relative_action=true`、`use_percentiles=false`、视角/状态/动作分组及相对动作 `(16, arm_dim)` 统计范围）：
+
+```bash
+# 单臂 Panda checkpoint（50k 或 100k）
+python3 rbench_training/verify_checkpoint.py \
+  --checkpoint /path/to/single_arm_ckpt/100000 --embodiment panda
+
+# 双臂 ARX5 checkpoint（40k 或 100k）
+python3 rbench_training/verify_checkpoint.py \
+  --checkpoint /path/to/arx5_dual_b640/checkpoint-40000 --embodiment arx5_dual
+```
+
+支持 `--embodiment auto` 自动识别构型以及 `--json` 输出结构化结果；任一契约项不匹配时返回非零退出码。
+
+---
+
+### RBench 闭环评测（`policy/vla/gr00t`）
+
+RBench 通过独立模型服务与仿真环境解耦通信（模型环境使用 Python 3.12 + 本仓库依赖，仿真端使用 RBench/Isaac 环境）。离线推理需将 `nvidia/Cosmos-Reason2-2B` 按同名目录放在 `$CHECKPOINT_ROOT/nvidia/Cosmos-Reason2-2B`：
+
+```bash
+# 1) 准备 GR00T 推理环境（本仓库根目录）
+uv sync --frozen --python 3.12
+export GR00T_SOURCE="$PWD"
+export GR00T_PYTHON="$PWD/.venv/bin/python"
+
+# 2) 下载离线 VLM backbone 快照（与 Transformers 4.57.3 匹配）
+hf download nvidia/Cosmos-Reason2-2B --revision 9ce19a195e423419c349abfc86fd07178b230561 \
+  --include '*.json' '*.txt' '*.safetensors' \
+  --local-dir "$CHECKPOINT_ROOT/nvidia/Cosmos-Reason2-2B"
+```
+
+在 RBench 仓库中启动模型服务（先通过上节 `verify_checkpoint.py` 校验 checkpoint）：
+
+```bash
+# 单臂 Panda（默认契约 policy/vla/gr00t/panda_8dof.yaml）
+export GR00T_CHECKPOINT=/path/to/single_arm_ckpt/100000
+HF_HUB_OFFLINE=1 NO_ALBUMENTATIONS_UPDATE=1 GR00T_GPU=0 \
+  policy/vla/gr00t/serve.sh \
+  --contract policy/vla/gr00t/panda_8dof.yaml \
+  --cosmos-root "$CHECKPOINT_ROOT" --port 8779 --seed 0
+
+# 双臂 ARX5（显式指定 policy/vla/gr00t/arx5_dual_14dof.yaml）
+export GR00T_CHECKPOINT=/path/to/arx5_dual_b640/checkpoint-40000
+HF_HUB_OFFLINE=1 NO_ALBUMENTATIONS_UPDATE=1 GR00T_GPU=0 \
+  policy/vla/gr00t/serve.sh \
+  --contract policy/vla/gr00t/arx5_dual_14dof.yaml \
+  --cosmos-root "$CHECKPOINT_ROOT" --port 8779 --seed 0
+```
+
+在另一终端运行 RBench 评测启动器（`--control-hz 20 --camera-hz 20`，每个 16 步动作块对应 0.80s 仿真时间，支持 `offline` 与 `realtime` 模式）：
+
+```bash
+export RBENCH_GR00T_ENDPOINT=http://localhost:8779
+python -m rbench.runner.evaluation.launcher vla gr00t \
+  --layout /path/to/layout.json \
+  --output outputs/gr00t-offline
+python -m rbench.runner.evaluation.launcher vla gr00t \
+  --suite /path/to/suite --speeds offline 1x \
+  --output outputs/gr00t-batch --dry-run
+```
+
+| 契约项 | 单臂 Panda (`rbench.gr00t.v1`) | 双臂 ARX5 (`rbench.gr00t.bimanual.v1`) |
+|---|---|---|
+| 相机输入 | `main_rgb -> front`, `wrist_rgb -> wrist` | `main_rgb -> front`, `left_wrist_rgb -> left_wrist`, `right_wrist_rgb -> right_wrist` |
+| 状态 / 动作维度 | 8-DoF：`arm(7, rel)` + `gripper(1, abs)` | 14-DoF：`left_arm(6, rel)` + `left_gripper(1, abs)` + `right_arm(6, rel)` + `right_gripper(1, abs)` |
+| 动作窗口与频率 | `HORIZON=16`，20 Hz（0.80 s/块） | `HORIZON=16`，20 Hz（0.80 s/块） |
+| 归一化与解码 | `use_relative_action=true`，`use_percentiles=false`（min/max），`Gr00tPolicy.get_action()` 输出绝对目标 | 同左 |
 
 ---
 

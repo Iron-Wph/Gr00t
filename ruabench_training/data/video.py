@@ -3,7 +3,7 @@ from pathlib import Path
 from fractions import Fraction
 from contextlib import ExitStack
 from io import BytesIO
-import argparse,hashlib,subprocess,tempfile,time,sys
+import argparse,hashlib,shutil,subprocess,tempfile,time,sys
 import numpy as np,pyarrow.parquet as pq,av
 from PIL import Image
 CAM=[('front','image'),('wrist','wrist_image')]
@@ -21,7 +21,7 @@ def episode(x):
   if v['finger']==x['finger'] and v['version']==VERSION and all((D/vid(idx,c)).stat().st_size==v['cams'][c]['bytes'] for c,_ in CAM):return
  cols=['frame_index','timestamp']+[key for _,key in CAM]
  with tempfile.TemporaryDirectory(dir=D) as tmp:
-  temp=Path(tmp); args=[str(P/'envs/gr00t-ffmpeg/root/usr/bin/ffmpeg'),'-v','error','-nostdin','-f','rawvideo','-pixel_format','rgb24','-video_size','640x480','-framerate','20','-i','pipe:0','-filter_threads','1','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264','-threads','2','-crf','18','-preset','fast','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-movflags','+faststart']
+  ffmpeg_bin=os.environ.get('FFMPEG_BIN') or shutil.which('ffmpeg') or 'ffmpeg'; temp=Path(tmp); args=[ffmpeg_bin,'-v','error','-nostdin','-f','rawvideo','-pixel_format','rgb24','-video_size','640x480','-framerate','20','-i','pipe:0','-filter_threads','1','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264','-threads','2','-crf','18','-preset','fast','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-movflags','+faststart']
   pf=pq.ParquetFile(f)
   with ExitStack() as st:
    procs=[st.enter_context(subprocess.Popen(args+[str(temp/(c+'.mp4'))],stdin=subprocess.PIPE)) for c,_ in CAM]

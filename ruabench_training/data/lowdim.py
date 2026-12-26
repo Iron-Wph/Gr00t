@@ -2,7 +2,7 @@ from common import *
 import hashlib,shutil
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np,pyarrow as pa,pyarrow.parquet as pq
-base=Path(os.environ.get('RBENCH_META_TEMPLATE', Path(__file__).resolve().parent/'meta-template'))
+base=Path(os.environ.get('RUABENCH_META_TEMPLATE', Path(__file__).resolve().parent/'meta-template'))
 info=json.loads((base/'info.json').read_text())
 episodes=[]; tasks={}; manifest=[]; off=0;origins=[]
 for src in sorted(S.glob('*/meta/info.json')):

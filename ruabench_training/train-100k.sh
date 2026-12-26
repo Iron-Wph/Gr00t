@@ -20,7 +20,7 @@ if (($#)); then
 fi
 
 : "${GR00T_MODEL:?Set GR00T_MODEL to the local base model directory}"
-: "${RBENCH_DATASET:?Set RBENCH_DATASET to the prepared 32-task refresh dataset directory}"
+: "${RUABENCH_DATASET:?Set RUABENCH_DATASET to the prepared 32-task refresh dataset directory}"
 : "${GR00T_OUTPUT:?Set GR00T_OUTPUT to the training output directory}"
 
 python_bin="${PYTHON_BIN:-python3}"
@@ -61,7 +61,7 @@ fi
 
 args=(
     --base-model-path "$GR00T_MODEL"
-    --dataset-path "$RBENCH_DATASET"
+    --dataset-path "$RUABENCH_DATASET"
     --embodiment-tag NEW_EMBODIMENT
     --modality-config-path "$here/franka_relative.py"
     --num-gpus "$world_size"
@@ -92,7 +92,7 @@ fi
 
 [[ -d "$GR00T_MODEL" ]] || { echo "Base model directory missing: $GR00T_MODEL" >&2; exit 2; }
 for file in info.json modality.json stats.json relative_stats.json; do
-    [[ -s "$RBENCH_DATASET/meta/$file" ]] || { echo "Missing $RBENCH_DATASET/meta/$file" >&2; exit 2; }
+    [[ -s "$RUABENCH_DATASET/meta/$file" ]] || { echo "Missing $RUABENCH_DATASET/meta/$file" >&2; exit 2; }
 done
 
 export PYTHONPATH="$repo${PYTHONPATH:+:$PYTHONPATH}"

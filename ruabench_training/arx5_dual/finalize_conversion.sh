@@ -3,8 +3,8 @@ set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "$script_dir/../.." && pwd)"
-dataset="${1:-${RBENCH_DUAL_DATASET:-}}"
-: "${dataset:?Usage: finalize_conversion.sh [DATASET_PATH] (or set RBENCH_DUAL_DATASET)}"
+dataset="${1:-${RUABENCH_DUAL_DATASET:-}}"
+: "${dataset:?Usage: finalize_conversion.sh [DATASET_PATH] (or set RUABENCH_DUAL_DATASET)}"
 
 python_bin="${PYTHON_BIN:-python3}"
 export PYTHONPATH="$repo_root:$script_dir${PYTHONPATH:+:$PYTHONPATH}"

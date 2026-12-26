@@ -70,7 +70,7 @@ model:
 data:
   datasets:
   - dataset_paths:
-    - /path/to/rbench-dual-gr00t-n17-mixed
+    - /path/to/ruabench-dual-gr00t-n17-mixed
     embodiment_tag: new_embodiment
     mix_ratio: 1.0
     dataset_type: physical_embodiment

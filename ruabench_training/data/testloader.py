@@ -21,7 +21,7 @@ numeric='--numeric' in sys.argv
 view={k:v for k,v in config.items() if k!='video'} if numeric else config
 loader=LeRobotEpisodeLoader(D,view)
 if not pilot:
- proc=Gr00tN1d7Processor.from_pretrained(str(Path(os.environ.get('GR00T_PROCESSOR', P/'models/RBench-W-U01-Franka-relative-MVP-step10'))))
+ proc=Gr00tN1d7Processor.from_pretrained(str(Path(os.environ.get('GR00T_PROCESSOR', P/'models/RUABench-W-U01-Franka-relative-MVP-step10'))))
  stats=loader.get_dataset_statistics();proc.set_statistics({TAG.value:stats},override=True);sp=proc.state_action_processor
  assert sp.use_relative_action and not sp.use_percentiles
  for group in ('state','action','relative_action'):

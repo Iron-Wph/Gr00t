@@ -22,11 +22,11 @@ if (($#)); then
 fi
 
 base_model="${BASE_MODEL_PATH:-${GR00T_MODEL:-}}"
-dataset_path="${DATASET_PATH:-${RBENCH_DATASET:-}}"
+dataset_path="${DATASET_PATH:-${RUABENCH_DATASET:-}}"
 output_dir="${OUTPUT_DIR:-${GR00T_OUTPUT:-}}"
 
 : "${base_model:?Set BASE_MODEL_PATH (or GR00T_MODEL) to the local GR00T-N1.7-3B base model directory}"
-: "${dataset_path:?Set DATASET_PATH (or RBENCH_DATASET) to the converted dual-arm ARX5 mixed dataset}"
+: "${dataset_path:?Set DATASET_PATH (or RUABENCH_DATASET) to the converted dual-arm ARX5 mixed dataset}"
 : "${output_dir:?Set OUTPUT_DIR (or GR00T_OUTPUT) to the training output directory}"
 
 # Defaults match the formal 16-GPU B640 run (2 nodes x 8 GPUs, microbatch 40, 100k steps, saves every 5k).

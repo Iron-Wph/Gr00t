@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert per-task RBench dual-arm ARX5 LeRobot v2.1 exports into a mixed GR00T N1.7 dataset."""
+"""Convert per-task RUABench dual-arm ARX5 LeRobot v2.1 exports into a mixed GR00T N1.7 dataset."""
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor
@@ -385,14 +385,14 @@ def main() -> None:
     parser.add_argument(
         "--source",
         type=Path,
-        default=Path(os.environ["RBENCH_DUAL_SOURCE"]) if "RBENCH_DUAL_SOURCE" in os.environ else None,
-        help="Root directory of per-task ARX5 LeRobot v2.1 source datasets (or set RBENCH_DUAL_SOURCE)",
+        default=Path(os.environ["RUABENCH_DUAL_SOURCE"]) if "RUABENCH_DUAL_SOURCE" in os.environ else None,
+        help="Root directory of per-task ARX5 LeRobot v2.1 source datasets (or set RUABENCH_DUAL_SOURCE)",
     )
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path(os.environ["RBENCH_DUAL_DATASET"]) if "RBENCH_DUAL_DATASET" in os.environ else None,
-        help="Output mixed GR00T dataset directory (or set RBENCH_DUAL_DATASET)",
+        default=Path(os.environ["RUABENCH_DUAL_DATASET"]) if "RUABENCH_DUAL_DATASET" in os.environ else None,
+        help="Output mixed GR00T dataset directory (or set RUABENCH_DUAL_DATASET)",
     )
     parser.add_argument(
         "--ffmpeg",
@@ -416,13 +416,13 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.output is None:
-        parser.error("Provide --output or set RBENCH_DUAL_DATASET")
+        parser.error("Provide --output or set RUABENCH_DUAL_DATASET")
 
     output = args.output.expanduser().resolve()
 
     if args.freeze:
         if args.source is None:
-            parser.error("Provide --source or set RBENCH_DUAL_SOURCE when using --freeze")
+            parser.error("Provide --source or set RUABENCH_DUAL_SOURCE when using --freeze")
         manifest = output / "manifest.jsonl"
         if manifest.exists():
             raise SystemExit(f"Manifest already frozen: {manifest}")

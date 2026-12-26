@@ -1,12 +1,12 @@
 # GR00T N1.7 混合训练集转换结果
 
-/project_c20250301/260401022/datasets/lerobot/rbench-gr00t-n17-v21-mixed
+/path/to/ruabench-gr00t-n17-v21-mixed
 
 33 个任务，3,960 个回合，7,920 个视频，11,782,042 张解码图像，视频共 41.37 GiB。
 全局统计覆盖 5,891,021 行状态与动作、5,831,621 个 16 步窗口。官方处理器抽查 99 个任务／场景组合，最大动作还原误差 2.38377407e-09。
 采用 float64 修正的统计字段见 stat-audit.json。
 
-| 任务 | 回合 | 双视角观测数 | 转换耗时（分） | Zenith 状态 |
+| 任务 | 回合 | 双视角观测数 | 转换耗时（分） | 状态 |
 |---|---:|---:|---:|---|
 | BALL-REFLECT-01 | 120 | 142668 | 16.7 | Completed |
 | BASKET-RECOVER-01 | 120 | 75755 | 7.8 | Completed |
@@ -58,4 +58,4 @@
 
 ## 正式训练的基础模型入口
 
-直接使用 /project_c20250301/260401022/models/GR00T-N1.7-3B。两个权重分片与官方 373d34e2 快照分别为同一文件。项目入口单独保存 processor_config.json，并将 use_percentiles 设为 false，官方缓存仍为 true。以此入口加载 NEW_EMBODIMENT、franka_relative.py 和混合数据统计后，正式数据回合 0 首个完整窗口有 128 个有效动作元素，实际训练张量还原的最大绝对误差为 8.45e-8。此次核验覆盖处理器与单个窗口，未启动多机训练。
+直接使用本地 `/path/to/GR00T-N1.7-3B` 模型目录。两个权重分片与官方 373d34e2 快照分别为同一文件。项目入口单独保存 processor_config.json，并将 use_percentiles 设为 false，官方缓存仍为 true。以此入口加载 NEW_EMBODIMENT、franka_relative.py 和混合数据统计后，正式数据回合 0 首个完整窗口有 128 个有效动作元素，实际训练张量还原的最大绝对误差为 8.45e-8。此次核验覆盖处理器与单个窗口，未启动多机训练。

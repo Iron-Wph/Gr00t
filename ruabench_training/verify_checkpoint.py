@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Standalone CPU-only RBench checkpoint contract verifier for GR00T N1.7 fine-tunes.
+"""Standalone CPU-only RUABench checkpoint contract verifier for GR00T N1.7 fine-tunes.
 
 Validates single-arm Panda (8-DoF) or dual-arm ARX5 (14-DoF) checkpoints against the
-exact RBench policy/vla/gr00t contract without requiring GPU, PyTorch, or the RBench repo.
+exact RUABench policy/vla/gr00t contract without requiring GPU, PyTorch, or the RUABench repo.
 """
 
 import argparse
@@ -17,7 +17,7 @@ HORIZON = 16
 
 CONTRACTS = {
     "panda": {
-        "protocol": "rbench.gr00t.v1",
+        "protocol": "ruabench.gr00t.v1",
         "views": ["front", "wrist"],
         "groups": [
             ("arm", 7, True),
@@ -25,7 +25,7 @@ CONTRACTS = {
         ],
     },
     "arx5_dual": {
-        "protocol": "rbench.gr00t.bimanual.v1",
+        "protocol": "ruabench.gr00t.bimanual.v1",
         "views": ["front", "left_wrist", "right_wrist"],
         "groups": [
             ("left_arm", 6, True),
@@ -295,7 +295,7 @@ def main(argv: list[str] | None = None) -> int:
         "--embodiment",
         choices=("auto", "panda", "arx5_dual"),
         default="auto",
-        help="Target RBench embodiment contract (default: auto-detect)",
+        help="Target RUABench embodiment contract (default: auto-detect)",
     )
     parser.add_argument(
         "--skip-weight-check",

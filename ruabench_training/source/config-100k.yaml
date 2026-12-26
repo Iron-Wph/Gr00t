@@ -70,7 +70,7 @@ model:
 data:
   datasets:
   - dataset_paths:
-    - /project_c20250301/260401022/datasets/lerobot/rbench-gr00t-n17-v21-mixed
+    - /path/to/ruabench-gr00t-n17-franka-refresh-32tasks-mixed
     embodiment_tag: new_embodiment
     mix_ratio: 1.0
     dataset_type: physical_embodiment
@@ -119,13 +119,13 @@ data:
         sin_cos_embedding_keys: null
         mean_std_embedding_keys: null
         action_configs:
-        - rep: RELATIVE
-          type: NON_EEF
-          format: DEFAULT
+        - rep: relative
+          type: non_eef
+          format: default
           state_key: arm
-        - rep: ABSOLUTE
-          type: NON_EEF
-          format: DEFAULT
+        - rep: absolute
+          type: non_eef
+          format: default
           state_key: null
       language:
         delta_indices:
@@ -162,10 +162,10 @@ data:
   - 224
   - 224
 training:
-  output_dir: /project_c20250301/260401022/runs/gr00t-n17-franka-33tasks-16gpu-50k/train
+  output_dir: /path/to/output/gr00t-n17-franka-refresh-32tasks-32gpu-100k
   experiment_name: null
-  max_steps: 50000
-  global_batch_size: 512
+  max_steps: 100000
+  global_batch_size: 640
   per_gpu_batch_size: null
   gradient_accumulation_steps: 1
   learning_rate: 0.0001
@@ -175,7 +175,7 @@ training:
   warmup_steps: 0
   max_grad_norm: 1.0
   optim: adamw_torch
-  start_from_checkpoint: /project_c20250301/260401022/models/GR00T-N1.7-3B
+  start_from_checkpoint: /path/to/GR00T-N1.7-3B
   skip_weight_loading: false
   tf32: true
   fp16: false
@@ -183,7 +183,7 @@ training:
   eval_bf16: true
   logging_steps: 10
   save_steps: 5000
-  save_total_limit: 12
+  save_total_limit: 100
   save_vl_model: false
   save_only_model: false
   resume_from_checkpoint: false
@@ -205,7 +205,7 @@ training:
   transformers_access_token: null
   use_ddp: false
   ddp_bucket_cap_mb: 100
-  num_gpus: 16
+  num_gpus: 32
   dataloader_num_workers: 8
   remove_unused_columns: false
   use_wandb: false
@@ -219,5 +219,3 @@ training:
   - 0
   open_loop_eval_steps_per_traj: 100
   open_loop_eval_plot_indices: null
-max_steps: 50000
-save_steps: 5000

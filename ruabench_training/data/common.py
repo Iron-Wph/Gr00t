@@ -1,9 +1,9 @@
 from pathlib import Path
 import json,os,tempfile
-P=Path(os.environ.get("RBENCH_PROJECT", '/project_c20250301/260401022'))
-R=Path(os.environ.get("RBENCH_PREP_RUN", P/'runs/gr00t-n17-mixed-20261120'))
-D=Path(os.environ.get("RBENCH_DATASET", P/'datasets/lerobot/rbench-gr00t-n17-v21-mixed'))
-S=Path(os.environ.get("RBENCH_SOURCE", P/'datasets/lerobot/rbench-pi05-v21'))
+P=Path(os.environ.get("RUABENCH_PROJECT", '/path/to/project'))
+R=Path(os.environ.get("RUABENCH_PREP_RUN", P/'runs/gr00t-n17-mixed'))
+D=Path(os.environ.get("RUABENCH_DATASET", P/'datasets/lerobot/ruabench-gr00t-n17-v21-mixed'))
+S=Path(os.environ.get("RUABENCH_SOURCE", P/'datasets/lerobot/ruabench-pi05-v21'))
 def save(path,value,lines=False):
  path.parent.mkdir(parents=True,exist_ok=True)
  with tempfile.NamedTemporaryFile(mode='w',dir=path.parent,delete=False) as f:

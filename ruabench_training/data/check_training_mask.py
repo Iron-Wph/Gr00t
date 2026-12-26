@@ -9,7 +9,7 @@ from gr00t.data.dataset.sharded_single_step_dataset import extract_step_data
 from gr00t.data.types import MessageType
 from gr00t.model.gr00t_n1d7.processing_gr00t_n1d7 import Gr00tN1d7Processor
 
-ckpt = Path(os.environ.get('GR00T_PROCESSOR', P/'models/RBench-W-U01-Franka-relative-MVP-step10'))
+ckpt = Path(os.environ.get('GR00T_PROCESSOR', P/'models/RUABench-W-U01-Franka-relative-MVP-step10'))
 loader = LeRobotEpisodeLoader(D, config)
 processor = Gr00tN1d7Processor.from_pretrained(str(ckpt))
 processor.set_statistics({TAG.value: loader.get_dataset_statistics()}, override=True)
